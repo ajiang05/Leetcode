@@ -1,99 +1,78 @@
 """
-WE need order for the keys based on recents
-We have an LRU with dictionary where it maps key to number of times called
-We keep track of a LRU single value
+    We have a doubly linked list 
+    We shoudl start with a head and tail that is None so edge cases are easier
+    We have to create a delete method
+    We have to create a insert method
 
-We use a doubly linkedlist to keep track of lru
+    For get we just use the dictionary
+        We delete the position the node was at
+        We insert the position at the head
 
-We do dictionary where key: [Node, value]
-
-For the get() method
-    We disconnect one node and move it to the front
-    If we change the last element we have to update it 
-
-For the put() method
-    If len(dict)==capacity:
-        We remove last connection and create new connection where new_node is at front
-
+    For put
+    if key is there we update
+    else:
+        If capacity is max:
+            We remove the node after tail
+            We add it to head
+        else:
+            We add to head
 """
-
 class Node:
-    def __init__(self, key, value):
+    def __init__(self,key,value):
         self.key = key
-        self.value = value
-        self.prev = None
+        self.val = value
         self.next = None
+        self.prev = None
+        
 
 class LRUCache:
-
     def __init__(self, capacity: int):
-        self.capacity = capacity
-        self.keys = {}
-        #We use head and tail for less edge cases
-        self.tail = Node(0,0)
-        self.head = Node(0,0)
+        self.cap = capacity
+        self.nodes = {}
+        self.head = Node(None,None)
+        self.tail = Node(None,None)
 
-        self.tail.next = self.head
         self.head.prev = self.tail
+        self.tail.next = self.head
     
-    def remove(self,node: Node):
-        prev_node = node.prev
-        next_node = node.next
-
-        next_node.prev = prev_node
+    def delete(self,curr_node):
+        prev_node = curr_node.prev
+        next_node = curr_node.next
         prev_node.next = next_node
+        next_node.prev = prev_node
 
-    def add_head(self,node: Node):
-        curr_head = self.head.prev
-        curr_head.next = node
-        node.prev = curr_head
-        node.next = self.head
-        self.head.prev = node
-
+    def insert(self,curr_node):
+        prev_head = self.head.prev
+        prev_head.next = curr_node
+        curr_node.next = self.head
+        curr_node.prev = prev_head
+        self.head.prev = curr_node
 
     def get(self, key: int) -> int:
-        #Case where it is not in keys
-        if key not in self.keys:
-            return -1
-        #Case where it is in
+        if key in self.nodes:
+            self.delete(self.nodes[key])
+            self.insert(self.nodes[key])
+            return self.nodes[key].val
         else:
-            #if it is head
-            if self.keys[key][0]==self.head.prev:
-                return self.keys[key][1]
-            #other cases
-            self.remove(self.keys[key][0])
-            self.add_head(self.keys[key][0])
-
-            return self.keys[key][1]
+            return -1
         
 
     def put(self, key: int, value: int) -> None:
-        new_node = Node(key,value)
-        
-
-        if key in self.keys:
-            self.remove(self.keys[key][0])
-            self.keys[key] = [new_node,value]
-            self.add_head(self.keys[key][0])
-            return
-        elif len(self.keys)>=self.capacity:
-            self.keys[key] = [new_node,value]
-            del self.keys[self.tail.next.key]
-            self.remove(self.tail.next)
-            self.add_head(new_node)
-            return
+        if key in self.nodes:
+            self.delete(self.nodes[key])
+            self.nodes[key] = Node(key,value)
+            self.insert(self.nodes[key])
         else:
-            self.keys[key] = [new_node,value]
-            self.add_head(new_node)
+            if len(self.nodes)==self.cap:
+                del self.nodes[self.tail.next.key]
+                self.nodes[key] = Node(key,value)
+                self.delete(self.tail.next)
+                self.insert(self.nodes[key])
+            else:
+                self.nodes[key] = Node(key,value)
+                self.insert(self.nodes[key])
 
 
-
-
-
-
-
-
-        
 
 
 # Your LRUCache object will be instantiated and called as such:
